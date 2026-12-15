@@ -1,4 +1,6 @@
 import { apiError, requireUser, supabaseRest } from "../../lib/server/auth.js";
+import { loadMeetings } from "../../lib/server/meetings.js";
+import { isMissingSchema } from "../../lib/server/schema.js";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RECENT_MS = 14 * 24 * 60 * 60 * 1000;
@@ -9,7 +11,7 @@ export const SETTING_KEYS = ["messages", "jobs", "scores", "issues", "post_activ
 const DEFAULT_SETTINGS = Object.fromEntries(SETTING_KEYS.map((key) => [key, true]));
 
 // Which switch controls each kind of stored notification and Feed post.
-const STORED_KIND_SETTING = { connection: "social", team_invite: "social", post_interest: "post_activity", interest_accepted: "post_activity" };
+const STORED_KIND_SETTING = { connection: "social", team_invite: "social", meeting_invite: "social", post_interest: "post_activity", interest_accepted: "post_activity" };
 const POST_KIND_SETTING = { job: "jobs", team: "jobs", showcase: "scores", issue: "issues" };
 
 async function loadSettings(user) {
@@ -32,6 +34,23 @@ async function loadSettings(user) {
 function clip(text, length) {
   const value = String(text || "").replace(/\s+/g, " ").trim();
   return value.length > length ? `${value.slice(0, length - 1)}…` : value;
+}
+
+// event_id (meeting invites) arrives with the 202612150001 migration.
+async function storedNotifications(user) {
+  const query = (columns) => supabaseRest(user, `coval_notifications?select=${columns}&recipient_id=eq.${user.id}&order=created_at.desc&limit=30`);
+  try {
+    return await query("id,actor_id,kind,team_id,event_id,created_at,read_at");
+  } catch (error) {
+    if (!isMissingSchema(error)) throw error;
+    return query("id,actor_id,kind,team_id,created_at,read_at");
+  }
+}
+
+function messageText(content, count) {
+  if (count > 1) return `sent you ${count} messages`;
+  const meeting = /^coval:meeting:[0-9a-f-]{36}\n?/i;
+  return meeting.test(content) ? `shared a meeting: “${clip(content.replace(meeting, ""), 70)}”` : `sent you a message: “${clip(content, 80)}”`;
 }
 
 async function unreadMessages(user, since) {
@@ -77,7 +96,7 @@ export async function GET(request) {
     const virtualReadAt = (createdAt) => (seenAt && new Date(createdAt) <= seenAt ? seenAt.toISOString() : null);
 
     const [rows, messages, posts] = await Promise.all([
-      supabaseRest(user, `coval_notifications?select=id,actor_id,kind,team_id,created_at,read_at&recipient_id=eq.${user.id}&order=created_at.desc&limit=30`),
+      storedNotifications(user),
       settings.messages ? unreadMessages(user, since).catch(() => []) : [],
       settings.jobs || settings.scores || settings.issues ? recentPosts(user, settings, since).catch(() => []) : [],
     ]);
@@ -96,11 +115,14 @@ export async function GET(request) {
     const teams = teamIds.length ? await supabaseRest(user, `coval_teams?select=id,name&id=in.(${teamIds.join(",")})`) : [];
     const teamNames = new Map((teams || []).map((team) => [team.id, team.name]));
 
+    const meetings = await loadMeetings(user, stored.map((row) => row.event_id).filter(Boolean));
+
     const notifications = [
       ...stored.map((row) => ({
         id: row.id,
         kind: row.kind,
         team: row.team_id ? { id: row.team_id, name: teamNames.get(row.team_id) || "a team" } : null,
+        meeting: row.event_id ? meetings[row.event_id] || null : null,
         createdAt: row.created_at,
         readAt: row.read_at,
         actor: actorFor(row.actor_id),
@@ -109,7 +131,7 @@ export async function GET(request) {
         id: `message-${latest.id}`,
         kind: "message",
         conversationId: latest.conversation_id,
-        text: count > 1 ? `sent you ${count} messages` : `sent you a message: “${clip(latest.content, 80)}”`,
+        text: messageText(latest.content, count),
         createdAt: latest.created_at,
         readAt: virtualReadAt(latest.created_at),
         actor: actorFor(latest.sender_id),

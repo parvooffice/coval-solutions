@@ -179,7 +179,7 @@ function DashboardContent() {
       case "activity":
         return <ActivityPage navigate={navigate} />;
       case "chat":
-        return <MessagesPage notify={notify} targetLogin={chatLogin} />;
+        return <MessagesPage notify={notify} targetLogin={chatLogin} navigate={navigate} />;
       case "profile":
         return <ProfilePage personId={profileId} navigate={navigate} notify={notify} />;
       default:

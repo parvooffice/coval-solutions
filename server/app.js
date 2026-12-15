@@ -25,6 +25,8 @@ import * as feed from "../app/api/feed/route.js";
 import * as teams from "../app/api/teams/route.js";
 import * as billing from "../app/api/billing/route.js";
 import * as billingWebhook from "../app/api/billing/webhook/route.js";
+import * as calendar from "../app/api/calendar/route.js";
+import * as chatFolders from "../app/api/chat-folders/route.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 process.env.NODE_ENV ||= "production";
@@ -51,6 +53,8 @@ const apiRoutes = [
   ["/api/teams", teams],
   ["/api/billing", billing],
   ["/api/billing/webhook", billingWebhook],
+  ["/api/calendar", calendar],
+  ["/api/chat-folders", chatFolders],
 ];
 
 const supabaseConfigured = Boolean(

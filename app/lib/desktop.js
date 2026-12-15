@@ -9,6 +9,9 @@ export function notificationText(notification) {
   if (notification.text) return notification.text; // messages and Feed posts come with their own text
   switch (notification.kind) {
     case "team_invite": return `invited you to join ${notification.team?.name || "a team"}`;
+    case "meeting_invite": return notification.meeting
+      ? `invited you to “${notification.meeting.title}” on ${new Date(notification.meeting.startsAt).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
+      : "invited you to a team meeting";
     case "post_interest": return "is interested in your post";
     case "interest_accepted": return "accepted your interest";
     default: return "connected with you";
@@ -16,7 +19,8 @@ export function notificationText(notification) {
 }
 
 export function notificationRoute(notification) {
-  if (notification.kind === "message") return "chat";
+  if (notification.kind === "message") return notification.conversationId ? `chat/${notification.conversationId}` : "chat";
+  if (notification.kind === "meeting_invite") return "teams";
   if (notification.kind?.startsWith("feed_")) return "feed";
   if (notification.kind === "team_invite") return "teams";
   if (notification.kind === "post_interest" || notification.kind === "interest_accepted") return "feed";

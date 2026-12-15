@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import AccountMenu from "./account-menu";
 import Brand from "./brand";
 import Icon from "./dashboard-icon";
 import SettingsDialog from "./settings-dialog";
@@ -164,7 +165,7 @@ export default function DashboardShell({
           <Brand onClick={(event) => { event.preventDefault(); navigateFromSidebar("overview"); }} />
           <button type="button" className="icon-button sidebar-close" aria-label="Close navigation menu" onClick={onDrawerClose}><Icon name="x" /></button>
           <div className="workspace-chip">
-            <span className="workspace-avatar">A</span>
+            <Avatar initials={profilePerson?.initials || accountName.slice(0, 2).toUpperCase()} name={profilePerson?.name || accountName} color={profilePerson?.color || "mint"} size="sm" src={profilePerson?.avatar || currentUser?.avatarUrl} />
             <span className="workspace-meta"><strong>{workspaceName}</strong><small>{dashboard.configured ? "GITHUB CONNECTED" : "WORKSPACE"}</small></span>
             <span className="workspace-status" title={dashboard.configured ? "Connected to GitHub" : "GitHub not connected"} />
           </div>
@@ -238,16 +239,22 @@ export default function DashboardShell({
             <button type="button" className="icon-button theme-button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title="Toggle theme" onClick={onThemeToggle}><Icon name={theme === "dark" ? "sun" : "moon"} size={19} /></button>
             <span className="top-divider" aria-hidden="true" />
             {dashboard.updatedAt && <span className="topbar-date" aria-label="GitHub data last synced">SYNCED {dashboard.updatedAt.slice(0, 10)}</span>}
-            <button type="button" className="topbar-avatar" aria-label={profileTarget ? `${profilePerson?.name || accountName} profile` : `${accountName} account settings`} onClick={() => profileTarget ? onNavigate(profileTarget) : onSettingsOpen()}><Avatar initials={profilePerson?.initials || accountName.slice(0, 2).toUpperCase()} name={profilePerson?.name || accountName} color={profilePerson?.color || "mint"} size="xs" src={profilePerson?.avatar || currentUser?.avatarUrl} /></button>
+            <AccountMenu
+              name={profilePerson?.name || accountName}
+              email={currentUser?.email}
+              initials={profilePerson?.initials || accountName.slice(0, 2).toUpperCase()}
+              color={profilePerson?.color || "mint"}
+              avatar={profilePerson?.avatar || currentUser?.avatarUrl}
+              theme={theme}
+              signedIn={Boolean(currentUser?.id)}
+              onThemeToggle={onThemeToggle}
+              onProfile={profileTarget ? () => onNavigate(profileTarget) : null}
+              onSettings={onSettingsOpen}
+            />
           </div>
         </header>
 
         <div className={`content-wrap${route === "chat" ? " content-chat" : ""}`}>
-          <div className="workspace-context" aria-label="Current workspace">
-            <span className="workspace-context-mark" aria-hidden="true">A</span>
-            <strong>{workspaceName}</strong>
-            <small>{dashboard.primaryProfile ? "PERSONAL GITHUB" : "COVAL COMMUNITY"}</small>
-          </div>
           {dataError && <section className="backend-status-banner" role="status"><div><strong>GitHub data is not connected yet.</strong><p>{dataError} Add the server-only GitHub settings from <code>.env.example</code>, then refresh this dashboard.</p></div><button type="button" className="button" onClick={onDataRefresh}>Retry connection</button></section>}
           {dataLoading && <p className="backend-loading" role="status">Loading live GitHub data…</p>}
           <div className={`page-view page-${route}`}>{children}</div>

@@ -59,7 +59,7 @@ export default function BillingPage({ notify }) {
         const checkout = new window.Razorpay({
           key: keyId,
           subscription_id: subscriptionId,
-          name: "COVAL Solutions",
+          name: "COVAL",
           description: "COVAL Pro monthly",
           theme: { color: "#64806a" },
           handler: async (response) => {

@@ -4,6 +4,7 @@ import DesktopHandoffPage, { desktopHandoff, finishDesktopSignIn } from "./compo
 import "./globals.css";
 import "./motion.css";
 import "./portfolio.css";
+import "./polish.css";
 
 // Each kind of page is its own download, so the sign-in page doesn't load the dashboard.
 const DashboardPage = lazy(() => import("./dashboard/page.jsx"));

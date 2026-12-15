@@ -36,10 +36,7 @@ export function DashboardDataProvider({ children }) {
 
   const loadDashboard = useCallback(async () => {
     const client = window.covalSupabase;
-    const [{ data }, result] = await Promise.all([
-      client ? client.auth.getSession() : Promise.resolve({ data: { session: null } }),
-      apiRequest("/api/dashboard"),
-    ]);
+    const { data } = client ? await client.auth.getSession() : { data: { session: null } };
     const authUser = data.session?.user || null;
     const githubIdentity = authUser?.identities?.find((identity) => identity.provider === "github");
     const user = authUser ? {
@@ -49,6 +46,9 @@ export function DashboardDataProvider({ children }) {
       githubLogin: githubIdentity?.identity_data?.user_name || githubIdentity?.identity_data?.login || authUser.user_metadata?.user_name || "",
       githubConnected: Boolean(githubIdentity || authUser.app_metadata?.providers?.includes("github")),
     } : null;
+    // Set the member first, so a failed GitHub load never looks like "not connected".
+    setCurrentUser(user);
+    const result = await apiRequest("/api/dashboard");
     return { result: { ...emptyDashboard, ...(result || {}), ...(!authUser && isGuest() ? { workspaceName: "Guest preview" } : {}) }, user };
   }, []);
 

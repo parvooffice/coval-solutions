@@ -7,6 +7,7 @@ import { apiError, requireUser, supabaseRest } from "../../lib/server/auth.js";
 import { hasValidPublicSignature, signPublicReport } from "../../lib/server/evaluation-sharing.js";
 import { consumeQuota, hasPro } from "../../lib/server/billing.js";
 import { resolvePrivateAccess } from "../../lib/server/github-app.js";
+import { readSharedEvaluationRows } from "../../lib/server/public-evaluations.js";
 
 const ROOT = path.resolve(process.cwd());
 const REPORT_FILE = path.join(ROOT, "app", "data", "code-evaluation.json");
@@ -137,8 +138,8 @@ async function saveEvaluation(user, report, isPublic, publicReport, publicSignat
 
 async function readPublicEvaluations(user) {
   if (!user.token) return [];
-  const rows = await supabaseRest(user, "coval_code_evaluations?select=user_id,public_report,public_signature,github_login,updated_at&is_public=eq.true&order=updated_at.desc&limit=30");
-  return (rows || []).filter(hasValidPublicSignature).map((row) => ({
+  const rows = await readSharedEvaluationRows(user, { limit: 30 });
+  return rows.filter(hasValidPublicSignature).map((row) => ({
     generatedAt: row.public_report?.generatedAt || null,
     githubLogin: row.github_login || "COVAL member",
     sharedAt: row.updated_at,
@@ -252,11 +253,39 @@ export async function POST(request) {
 
 const MAX_DISMISSED = 500;
 
+const sameTarget = (target, id) => String(target.url || target.input).toLowerCase() === id;
+
+// Take one repository out of the member's saved report, including the copy shared with others.
+async function removeTarget(user, id) {
+  const report = await readSavedEvaluation(user);
+  delete report.publicEvaluations;
+  report.targets = (report.targets || []).filter((target) => !sameTarget(target, id));
+  if (!user.token) {
+    if (process.env.NODE_ENV !== "development") throw Object.assign(new Error("Sign in to remove repositories."), { status: 401 });
+    await writeFile(REPORT_FILE, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+    return report;
+  }
+  const owner = encodeURIComponent(user.id);
+  const [row] = await supabaseRest(user, `coval_code_evaluations?select=public_report&user_id=eq.${owner}&limit=1`);
+  const changes = { report: { ...report, isPublic: undefined }, updated_at: new Date().toISOString() };
+  if (row?.public_report?.targets?.some((target) => sameTarget(target, id))) {
+    const publicReport = { ...row.public_report, targets: row.public_report.targets.filter((target) => !sameTarget(target, id)) };
+    changes.public_report = publicReport;
+    changes.public_signature = signPublicReport(user.id, user.login, publicReport);
+  }
+  await supabaseRest(user, `coval_code_evaluations?user_id=eq.${owner}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(changes) });
+  return report;
+}
+
 // Dismiss or restore one finding. Keys look like "<repo url>|<agent id>|<title>|<location>".
 export async function PATCH(request) {
   try {
     const user = await requireUser(request);
     const body = await request.json().catch(() => ({}));
+    if (typeof body?.removeTarget === "string" && body.removeTarget) {
+      const report = await removeTarget(user, body.removeTarget.slice(0, 600).toLowerCase());
+      return Response.json({ targets: report.targets });
+    }
     const key = typeof body?.key === "string" ? body.key.slice(0, 600) : "";
     if (!key || key.split("|").length < 3) throw Object.assign(new Error("Choose a finding to dismiss."), { status: 400 });
     const report = await readSavedEvaluation(user);

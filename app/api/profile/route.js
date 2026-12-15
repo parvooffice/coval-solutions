@@ -2,6 +2,7 @@ import { apiError, requireUser, supabaseRest } from "../../lib/server/auth.js";
 import { hasValidPublicSignature } from "../../lib/server/evaluation-sharing.js";
 import { getGitHubErrorStatus, getGitHubProfile } from "../../lib/server/github.js";
 import { normalizePortfolio } from "../../lib/portfolio.js";
+import { readSharedEvaluationRows } from "../../lib/server/public-evaluations.js";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const defaultVisibility = { contributions: true, repositories: true, activity: true, evaluations: true };
@@ -34,8 +35,7 @@ async function selectProfiles(user, columns, filter) {
 
 async function publicCodeEvaluations(user, memberId, visibility) {
   if (!user.token || !visibility.evaluations) return [];
-  const rows = await supabaseRest(user, `coval_code_evaluations?select=user_id,public_report,public_signature,github_login,updated_at&user_id=eq.${encodeURIComponent(memberId)}&is_public=eq.true&limit=1`);
-  const row = rows?.[0];
+  const [row] = await readSharedEvaluationRows(user, { member: memberId, limit: 1 });
   if (!row || !hasValidPublicSignature(row)) return [];
   return (row.public_report?.targets || []).map((target) => ({
     name: target.name,
@@ -160,7 +160,9 @@ export async function PUT(request) {
     try {
       updated = await save(values);
     } catch (error) {
-      if (!values.profile_portfolio || !/profile_portfolio/.test(error.message || "")) throw error;
+      // The portfolio migration hasn't been run (unknown column), or was run before it granted
+      // members update permission on the column ("permission denied").
+      if (!values.profile_portfolio || !/profile_portfolio|permission denied/i.test(error.message || "")) throw error;
       // The portfolio migration hasn't been run: save everything else.
       const { profile_portfolio: _skipped, ...rest } = values;
       updated = await save(rest);

@@ -1,0 +1,119 @@
+/* The design layer: depth, consistent surfaces, and quick motion on top of globals.css and
+   motion.css. Tokens first, so every page picks the change up in light and dark. */
+:root {
+  --page: #f6f6f8;
+  --accent: #4f7a5b;
+  --accent-strong: #3d6248;
+  --accent-soft: rgb(79 122 91 / 10%);
+  --team: #2563eb;
+  --team-soft: rgb(37 99 235 / 8%);
+  --team-border: rgb(37 99 235 / 28%);
+  --radius-sm: 9px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --shadow: 0 1px 2px rgb(16 18 27 / 5%), 0 4px 14px -4px rgb(16 18 27 / 8%);
+  --shadow-lift: 0 2px 4px rgb(16 18 27 / 6%), 0 16px 34px -12px rgb(16 18 27 / 20%);
+  --shadow-pop: 0 4px 10px rgb(16 18 27 / 8%), 0 24px 56px -16px rgb(16 18 27 / 28%);
+  --edge: inset 0 1px 0 rgb(255 255 255 / 70%);
+  --glow-a: rgb(79 122 91 / 11%);
+  --glow-b: rgb(37 99 235 / 7%);
+  --motion-fast: 130ms;
+  --motion: 200ms;
+  --motion-slow: 280ms;
+}
+:root[data-theme="dark"] {
+  --page: #0b0c10;
+  --surface: #15171d;
+  --surface-2: #1b1e26;
+  --surface-3: #242833;
+  --border: #262a35;
+  --border-strong: #3a4050;
+  --accent: #8fd0a2;
+  --accent-strong: #a8ddb6;
+  --accent-soft: rgb(143 208 162 / 12%);
+  --team: #7aa7ff;
+  --team-soft: rgb(122 167 255 / 10%);
+  --team-border: rgb(122 167 255 / 30%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 50%), 0 6px 18px -6px rgb(0 0 0 / 55%);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 50%), 0 20px 40px -14px rgb(0 0 0 / 75%);
+  --shadow-pop: 0 4px 10px rgb(0 0 0 / 55%), 0 28px 60px -18px rgb(0 0 0 / 80%);
+  --edge: inset 0 1px 0 rgb(255 255 255 / 4%);
+  --glow-a: rgb(143 208 162 / 9%);
+  --glow-b: rgb(122 167 255 / 8%);
+}
+
+/* Depth: two soft glows behind the content, so cards read as layers above the page. */
+.main-area {
+  background:
+    radial-gradient(900px 520px at 88% -8%, var(--glow-a), transparent 70%),
+    radial-gradient(760px 480px at -6% 22%, var(--glow-b), transparent 70%),
+    var(--page);
+  background-attachment: fixed;
+}
+.topbar { background: color-mix(in srgb, var(--surface) 72%, transparent); backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px); }
+:root[data-theme="dark"] .topbar { background: color-mix(in srgb, var(--page) 72%, transparent); }
+.sidebar { background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface) 88%, var(--page))); }
+
+/* One surface style for every card. */
+.surface-card, .metric-card, .evaluation-target-card, .overview-project-card, .overview-timeline-card, .overview-skills-card, .overview-profile-hero, .person-card, .project-card, .profile-project-card, .feed-post {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), var(--edge);
+}
+.overview-profile-hero { border-radius: var(--radius-lg); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 46%); }
+.evaluation-score-card, .overview-evaluation-card { border-radius: 12px; box-shadow: var(--edge); }
+@media (hover: hover) {
+  .metric-card:hover, .overview-project-card:hover, .person-card:hover, .project-card:hover, .profile-project-card:hover, .feed-post:hover {
+    transform: translateY(-3px); border-color: var(--border-strong); box-shadow: var(--shadow-lift), var(--edge);
+  }
+  .evaluation-score-card:hover, .overview-evaluation-card:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow-lift), var(--edge); }
+}
+.overview-evaluation-card { transition: transform var(--motion) ease, box-shadow var(--motion) ease, border-color var(--motion) ease; }
+.metric-card strong, .overview-evaluation-card > strong, .evaluation-score-value { font-variant-numeric: tabular-nums; }
+
+/* Headings */
+.page-heading h1, .overview-heading { font-size: clamp(26px, 2.6vw, 34px); letter-spacing: -.035em; }
+
+/* Navigation: the current page is a lit pill with a marker. */
+.nav-link { position: relative; border-radius: 10px; transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease, padding var(--motion) ease; }
+.nav-link.active { background: linear-gradient(90deg, var(--accent-soft), transparent); }
+.nav-link.active::before { content: ""; position: absolute; inset: 9px auto 9px 0; width: 3px; border-radius: 3px; background: var(--accent); }
+
+/* Buttons and popovers */
+.button { border-radius: var(--radius-sm); }
+.button-primary { box-shadow: 0 1px 2px rgb(16 18 27 / 20%), inset 0 1px 0 rgb(255 255 255 / 12%); }
+.notifications-popover, .eval-import-menu-list, .account-menu { border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+.person-dialog, .project-dialog, .search-dialog, .settings-dialog { border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); }
+
+/* Account menu under the top-right avatar */
+.account-menu-wrap { position: relative; display: flex; align-items: center; }
+.topbar-avatar { display: inline-grid; place-items: center; padding: 2px; border-radius: 50%; box-shadow: 0 0 0 1px var(--border); }
+.topbar-avatar[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--accent); }
+.account-menu { position: absolute; z-index: 70; top: calc(100% + 10px); right: 0; display: grid; width: min(260px, calc(100vw - 24px)); gap: 2px; padding: 8px; border: 1px solid var(--border); background: var(--surface); transform-origin: top right; animation: pop-in var(--motion-fast) var(--ease-out) both; }
+.account-menu-identity { display: flex; align-items: center; gap: 10px; padding: 6px 8px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.account-menu-identity > span:last-child { display: grid; min-width: 0; }
+.account-menu-identity strong, .account-menu-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-identity strong { font-size: 13px; }
+.account-menu-identity small { color: var(--muted); font-size: 11.5px; }
+.account-menu [role="menuitem"] { display: flex; min-height: 36px; align-items: center; gap: 10px; padding: 0 9px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font-size: 13px; text-align: left; text-decoration: none; cursor: pointer; }
+.account-menu [role="menuitem"]:hover, .account-menu [role="menuitem"]:focus-visible { background: var(--surface-3); outline: none; transform: none; }
+.account-menu [role="menuitem"] > small { margin-left: auto; color: var(--subtle); font-size: 11px; }
+.account-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
+.account-menu .account-menu-signout { color: #dc2626; }
+:root[data-theme="dark"] .account-menu .account-menu-signout { color: #f87171; }
+
+/* Home and evaluation states */
+.overview-loading { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 240px; color: var(--muted); font-size: 13px; }
+.overview-evaluation-card.is-unscored { border-style: dashed; }
+.overview-evaluation-card.is-unscored > small { white-space: normal; line-height: 1.45; }
+.overview-evaluation-card.is-unscored > .text-button { justify-self: start; min-height: 24px; padding: 0; }
+.eval-error-detail summary { cursor: pointer; color: var(--subtle); font-size: 11px; }
+.eval-error-detail pre { max-height: 180px; margin: 6px 0 0; overflow: auto; padding: 8px; border-radius: 8px; background: var(--surface-3); font-size: 10.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .topbar-date, .top-divider { display: none; }
+  .topbar-right { gap: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+}

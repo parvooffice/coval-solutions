@@ -190,6 +190,16 @@ export default function CodeEvaluationPage() {
   }
   const [printing, setPrinting] = useState("");
 
+  async function removeRepository(target) {
+    if (!window.confirm(`Remove the saved scores for ${target.name}? You can score it again later.`)) return;
+    try {
+      const { targets: remaining } = await apiRequest("/api/code-evaluation", { method: "PATCH", body: JSON.stringify({ removeTarget: target.url || target.input }) });
+      updateCodeEvaluation({ ...codeEvaluation, targets: remaining });
+    } catch (error) {
+      setRunError(error.message || "That repository could not be removed.");
+    }
+  }
+
   async function setDismissed(findingKey, restore) {
     const previous = codeEvaluation?.dismissed || [];
     const optimistic = restore ? previous.filter((item) => item !== findingKey) : [...new Set([...previous, findingKey])];
@@ -288,6 +298,7 @@ export default function CodeEvaluationPage() {
             actions={<div className="eval-target-actions no-print">
               <button type="button" className="button button-quiet" onClick={() => printTarget(key)}><Icon name="arrowDown" size={14} /> PDF</button>
               {target.source === "github" && <button type="button" className="button button-quiet" onClick={() => shareTarget(target)} disabled={share?.busy}><Icon name="link" size={14} /> {share?.busy ? "Sharing…" : "Share"}</button>}
+              <button type="button" className="button button-quiet" onClick={() => removeRepository(target)}><Icon name="x" size={14} /> Remove</button>
             </div>}
           />
           {share?.error && <p className="evaluation-run-error eval-share-panel" role="alert">{share.error}</p>}

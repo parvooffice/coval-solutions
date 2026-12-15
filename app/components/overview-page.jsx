@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "./dashboard-icon";
 import { Avatar, AvatarStack, MetricCard } from "./ui";
-import { formatScore, gradeFor, overallScore } from "./evaluation-report";
+import { agentState, allAgents, formatScore, overallScore } from "./evaluation-report";
 import { useDashboardData } from "../dashboard/dashboard-data-provider";
 import { fmt } from "../data/dashboard-data";
 import { apiRequest } from "../lib/client-api";
 
 export default function OverviewPage({ navigate, notify, onConnectGitHub }) {
-  const { dashboard, codeEvaluation, people, projects, activity, metrics, contributions, currentUser } = useDashboardData();
+  const { dashboard, codeEvaluation, people, projects, activity, metrics, contributions, currentUser, loading, refresh } = useDashboardData();
   const [connected, setConnected] = useState(false);
   const [connectionBusy, setConnectionBusy] = useState(false);
   const person = dashboard.primaryProfile
@@ -39,7 +39,15 @@ export default function OverviewPage({ navigate, notify, onConnectGitHub }) {
 
   const recentWork = activity.slice(0, 5);
   const evaluationTargets = codeEvaluation?.targets || [];
-  const profileContributionCount = dashboard.primaryProfile ? contributions.total || 0 : metrics.contributions || 0;
+  const profileContributionCount = contributions.days?.length ? contributions.total || 0 : metrics.contributions || 0;
+
+  if (!dashboard.primaryProfile && loading) return <div className="overview-loading" role="status"><span className="eval-spinner" aria-hidden="true" />Loading your GitHub workspace…</div>;
+
+  // Connected, but GitHub could not be read: offer a retry, never "Connect GitHub".
+  if (!dashboard.primaryProfile && currentUser?.githubConnected) return <>
+    <div className="empty-state"><Icon name="repo" size={22} /><strong>Your GitHub data didn't load</strong><p>Your account is still connected. GitHub may be busy or rate limiting requests.</p><button type="button" className="button button-primary" onClick={refresh}>Try again</button></div>
+    <EvaluationSummary targets={evaluationTargets} navigate={navigate} />
+  </>;
 
   if (!dashboard.primaryProfile) {
     const accountName = currentUser?.displayName || currentUser?.email?.split("@")[0] || "there";
@@ -101,22 +109,42 @@ export default function OverviewPage({ navigate, notify, onConnectGitHub }) {
   );
 }
 
+// Two repository names holding the same code score identically; show that once.
+function distinctTargets(targets) {
+  const seen = new Map();
+  const output = [];
+  for (const target of targets) {
+    const scores = (target.evaluations || []).filter((item) => typeof item.score === "number").map((item) => `${item.id}:${item.score}`).sort();
+    const key = scores.length >= 4 ? scores.join("|") : `${target.input}-${target.name}`;
+    const match = seen.get(key);
+    if (match) match.alsoNamed.push(target.name);
+    else { const entry = { target, alsoNamed: [] }; seen.set(key, entry); output.push(entry); }
+  }
+  return output;
+}
+
 function EvaluationSummary({ targets, navigate }) {
+  // Newest run first, so a re-scored repository is the one that shows.
+  const entries = distinctTargets([...targets].sort((a, b) => String(b.generatedAt || "").localeCompare(String(a.generatedAt || ""))));
   return <section className="overview-evaluation-section surface-card" aria-label="Code evaluation scores">
     <div className="overview-section-title-bar">
       <div><span className="eyebrow">REPOSITORY ANALYZERS</span><h2 className="overview-section-title">Code evaluation</h2></div>
       <button type="button" className="text-button" onClick={() => navigate("code-evaluation")}>OPEN EVALUATION <Icon name="arrowUpRight" size={14} /></button>
     </div>
-    {targets.length ? <>
-      {targets.slice(0, 5).map((target) => <div className="overview-evaluation-project" key={`${target.input}-${target.name}`}>
-        <p className="overview-evaluation-target"><strong>{target.name}</strong> · {target.source === "github" ? "GitHub repository" : "local workspace"} · overall <b>{formatScore(overallScore(target.evaluations))}</b>/100</p>
-        <div className="overview-evaluation-grid">{(target.evaluations || []).map((evaluation) => <article className="overview-evaluation-card" key={evaluation.id}>
-          <span>{evaluation.label}</span>
-          <strong>{evaluation.score == null ? "—" : `${evaluation.score}`}<small>/100</small></strong>
-          <small>{evaluation.status === "complete" ? `Grade ${evaluation.grade || gradeFor(evaluation.score)}` : evaluation.error || "No score available"}</small>
-        </article>)}</div>
+    {entries.length ? <>
+      {entries.slice(0, 5).map(({ target, alsoNamed }) => <div className="overview-evaluation-project" key={`${target.input}-${target.name}`}>
+        <p className="overview-evaluation-target"><strong>{target.name}</strong> · {target.source === "github" ? "GitHub repository" : "local workspace"} · overall <b>{formatScore(overallScore(target.evaluations))}</b>/100{alsoNamed.length > 0 && <small> · same code as {alsoNamed.join(", ")}</small>}</p>
+        <div className="overview-evaluation-grid">{allAgents(target.evaluations).map((evaluation) => {
+          const state = agentState(evaluation);
+          return <article className={`overview-evaluation-card${evaluation.status === "complete" ? "" : " is-unscored"}`} key={evaluation.id}>
+            <span>{evaluation.label}</span>
+            <strong>{evaluation.score == null ? "—" : formatScore(evaluation.score)}<small>/100</small></strong>
+            {evaluation.status === "complete" ? <small>{state.tag}</small>
+              : <><small>{state.message}</small><button type="button" className="text-button" onClick={() => navigate("code-evaluation")}>RE-RUN</button></>}
+          </article>;
+        })}</div>
       </div>)}
-      {targets.length > 5 && <p className="conversation-empty">Showing 5 of {targets.length} repositories. Open Code Evaluation to view every score.</p>}
+      {entries.length > 5 && <p className="conversation-empty">Showing 5 of {entries.length} repositories. Open Code Evaluation to view every score.</p>}
     </> : <p className="conversation-empty">Score a repository with the ten code-review agents to show results here.</p>}
   </section>;
 }

@@ -138,6 +138,36 @@ async function getContributionProfile(login, userToken = "", allowSharedToken = 
   };
 }
 
+// A connected member must always get their own profile. GitHub's sign-in token leaves the browser
+// session after a while, so fall back to the server token (public data), then the public profile.
+async function getPrimaryProfile(login, userToken, allowSharedToken) {
+  const attempts = [["your GitHub token", userToken, false], ...(allowSharedToken ? [["the server token", "", true]] : [])];
+  for (const [source, token, shared] of attempts) {
+    try {
+      const data = await getContributionProfile(login, token, shared);
+      if (data) return data;
+    } catch (error) {
+      console.error(`COVAL: contribution data for @${login} failed with ${source}: ${error.message}`);
+    }
+  }
+  let user = null;
+  try { user = await github(`/users/${encodeURIComponent(login)}`, userToken); }
+  catch (error) { console.error(`COVAL: GitHub profile for @${login} could not be loaded: ${error.message}`); }
+  return {
+    contributions: null,
+    profile: {
+      login: user?.login || login,
+      name: user?.name || user?.login || login,
+      bio: user?.bio || "",
+      company: user?.company || "",
+      location: user?.location || "",
+      avatarUrl: user?.avatar_url || `https://github.com/${login}.png`,
+      url: user?.html_url || `https://github.com/${login}`,
+      followers: user?.followers || 0,
+    },
+  };
+}
+
 async function getRepositories(userToken = "", personalLogin = "") {
   if (personalLogin) {
     const repositories = await pages(`/users/${encodeURIComponent(personalLogin)}/repos?type=owner&sort=updated&direction=desc`, 10, userToken);
@@ -306,36 +336,31 @@ async function getDashboardFromGitHub(primaryLoginOverride = "", userToken = "",
   let primaryProfile = null;
   let contributions = { total: 0, commits: 0, pullRequests: 0, reviews: 0, issues: 0, days: [], current: 0, best: 0 };
   if (primaryLogin) {
-    try {
-      const data = await getContributionProfile(primaryLogin, userToken, allowSharedGraphqlToken);
-      if (data) {
-        primaryProfile = data.profile;
-        contributions = data.contributions;
-        if (!peopleMap.has(primaryLogin)) {
-          peopleMap.set(primaryLogin, {
-            id: primaryLogin, login: primaryLogin, name: data.profile.name,
-            initials: initialsFor(data.profile.name, primaryLogin), avatar: data.profile.avatarUrl,
-            url: data.profile.url, role: "GitHub account",
-            location: data.profile.location, bio: data.profile.bio, color: colorFor(primaryLogin),
-            commits: contributions.commits, prs: contributions.pullRequests,
-            reviews: contributions.reviews, status: "GitHub account", repositories: [],
-          });
-        }
-        const primaryPerson = peopleMap.get(primaryLogin);
-        primaryPerson.name = data.profile.name;
-        primaryPerson.initials = initialsFor(data.profile.name, primaryLogin);
-        primaryPerson.bio = data.profile.bio;
-        primaryPerson.location = data.profile.location;
-        primaryPerson.avatar = data.profile.avatarUrl;
-        primaryPerson.url = data.profile.url;
-        primaryPerson.followers = data.profile.followers;
-        primaryPerson.commits = contributions.commits;
-        primaryPerson.prs = contributions.pullRequests;
-        primaryPerson.reviews = contributions.reviews;
-        primaryPerson.contributionDetails = contributions;
-      }
-    } catch {
-      // Contribution calendar is optional; repository data still works without GraphQL access.
+    const data = await getPrimaryProfile(primaryLogin, userToken, allowSharedGraphqlToken);
+    primaryProfile = data.profile;
+    if (data.contributions) contributions = data.contributions;
+    if (!peopleMap.has(primaryLogin)) {
+      peopleMap.set(primaryLogin, {
+        id: primaryLogin, login: primaryLogin, name: data.profile.name,
+        initials: initialsFor(data.profile.name, primaryLogin), avatar: data.profile.avatarUrl,
+        url: data.profile.url, role: "GitHub account",
+        location: data.profile.location, bio: data.profile.bio, color: colorFor(primaryLogin),
+        commits: 0, prs: 0, reviews: 0, status: "GitHub account", repositories: [],
+      });
+    }
+    const primaryPerson = peopleMap.get(primaryLogin);
+    primaryPerson.name = data.profile.name;
+    primaryPerson.initials = initialsFor(data.profile.name, primaryLogin);
+    primaryPerson.bio = data.profile.bio;
+    primaryPerson.location = data.profile.location;
+    primaryPerson.avatar = data.profile.avatarUrl;
+    primaryPerson.url = data.profile.url;
+    primaryPerson.followers = data.profile.followers;
+    if (data.contributions) {
+      primaryPerson.commits = contributions.commits;
+      primaryPerson.prs = contributions.pullRequests;
+      primaryPerson.reviews = contributions.reviews;
+      primaryPerson.contributionDetails = contributions;
     }
   }
 

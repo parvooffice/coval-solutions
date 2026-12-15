@@ -5,7 +5,6 @@ import GuestPrompt from "../components/guest-prompt";
 
 export default function AuthGate({ children }) {
   const [status, setStatus] = useState("checking");
-  const [client, setClient] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
   const [guest, setGuest] = useState(false);
 
@@ -25,7 +24,6 @@ export default function AuthGate({ children }) {
       }
       if (!supabase) throw new Error("Supabase client is not available in this browser.");
       window.covalSupabase = supabase;
-      setClient(supabase);
       window.dispatchEvent(new Event("coval-auth-ready"));
       const { data, error } = await supabase.auth.getSession();
       if (!active) return;
@@ -61,15 +59,9 @@ export default function AuthGate({ children }) {
     return () => { active = false; subscription?.unsubscribe(); };
   }, []);
 
-  async function signOut() {
-    if (client) await client.auth.signOut();
-    window.location.replace("/");
-  }
-
   if (import.meta.env.DEV && status !== "ready") return children;
   if (status !== "ready") return <main className="auth-verification-state">{status === "error" ? "Unable to verify your session. Check the Supabase configuration and try again." : "Verifying your COVAL session…"}</main>;
   return <>
-    {currentUser && <button type="button" onClick={signOut} aria-label="Sign out of COVAL" className="auth-signout-button">Sign out</button>}
     {children}
     {guest && !currentUser && <GuestPrompt />}
   </>;

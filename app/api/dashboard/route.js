@@ -24,7 +24,7 @@ export async function GET(request) {
       personalWorkspace ? user.login : "",
       user.githubToken,
       personalWorkspace,
-      { includePrimaryProfile: personalWorkspace, publicOnly: !personalWorkspace, allowSharedGraphqlToken: false },
+      { includePrimaryProfile: personalWorkspace, publicOnly: !personalWorkspace, allowSharedGraphqlToken: true },
     );
     return Response.json(dashboard, {
       headers: { "Cache-Control": "private, no-store" },

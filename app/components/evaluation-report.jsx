@@ -30,6 +30,23 @@ export function gradeFor(score) {
   return "F";
 }
 
+// Every report shows all ten agents, including ones an older run never scored.
+export function allAgents(evaluations = []) {
+  const byId = new Map(evaluations.map((item) => [item.id, item]));
+  return AGENTS.map((agent) => byId.get(agent.id) || { id: agent.id, label: agent.label, status: "not_run", score: null });
+}
+
+// What to show for one agent. Raw analyzer errors never appear as the card's text.
+export function agentState(evaluation) {
+  if (evaluation.status === "complete") return { tag: `Grade ${evaluation.grade || gradeFor(evaluation.score)}`, message: evaluation.summary || "", detail: "" };
+  if (evaluation.status === "not_run") return { tag: "Not run yet", message: "Re-run to score this area.", detail: "" };
+  const error = String(evaluation.error || "");
+  if (/no (supported |analyzable )?source files|no files could be scored/i.test(error)) {
+    return { tag: "No code yet", message: "There is no supported source code to score in this repository.", detail: "" };
+  }
+  return { tag: "Not scored", message: "Couldn't score this area. Re-run to try again.", detail: error.slice(-1500) };
+}
+
 export function overallScore(evaluations = []) {
   const scores = evaluations.filter((item) => item.status === "complete" && item.score != null).map((item) => Number(item.score));
   return scores.length ? scores.reduce((sum, value) => sum + value, 0) / scores.length : null;
@@ -141,6 +158,7 @@ function FixItem({ target, evaluation, fix, onDismiss, helpRequest, onAskHelp })
 function AgentCard({ target, evaluation, before, showFixes, dismissed, onDismiss, onRestore, helpRequests, onAskHelp }) {
   const complete = evaluation.status === "complete";
   const grade = complete ? evaluation.grade || gradeFor(evaluation.score) : "";
+  const state = agentState(evaluation);
   const allFixes = showFixes ? evaluation.fixes || [] : [];
   const fixes = allFixes.filter((fix) => !dismissed?.has(findingKey(target, evaluation, fix)));
   const hidden = allFixes.filter((fix) => dismissed?.has(findingKey(target, evaluation, fix)));
@@ -150,8 +168,9 @@ function AgentCard({ target, evaluation, before, showFixes, dismissed, onDismiss
       <strong className="evaluation-score-value">{formatScore(evaluation.score)}<small>/100</small></strong>
       <Delta current={evaluation.score} before={before} />
     </div>
-    <span className={`evaluation-status evaluation-status-${evaluation.status} ${grade ? `eval-grade-${grade}` : ""}`}>{complete ? `Grade ${grade}` : "Unavailable"}</span>
-    <p>{evaluation.summary || evaluation.error || "No summary was provided by the analyzer."}</p>
+    <span className={`evaluation-status evaluation-status-${evaluation.status} ${grade ? `eval-grade-${grade}` : ""}`}>{state.tag}</span>
+    <p>{state.message || "No summary was provided by the analyzer."}</p>
+    {state.detail && <details className="eval-error-detail"><summary>Technical details</summary><pre>{state.detail}</pre></details>}
     {(fixes.length > 0 || hidden.length > 0) && <div className="eval-fixes">
       <span className="eval-fixes-title">Top fixes</span>
       {fixes.length > 0 && <ol>{fixes.map((item, index) => <FixItem key={`${item.title}-${item.location}-${index}`} target={target} evaluation={evaluation} fix={item} onDismiss={onDismiss} helpRequest={helpRequests?.get(findingKey(target, evaluation, item))} onAskHelp={onAskHelp} />)}</ol>}
@@ -179,7 +198,8 @@ function Trend({ history, current }) {
 export function EvaluationTarget({ target, eyebrow, meta, showFixes = true, dismissed, onDismiss, onRestore, actions, helpRequests, onAskHelp }) {
   const overall = overallScore(target.evaluations);
   const before = previousOverall(target.previous);
-  const failed = (target.evaluations || []).filter((item) => item.status !== "complete").length;
+  const evaluations = allAgents(target.evaluations);
+  const failed = evaluations.filter((item) => item.status !== "complete").length;
   return <section className="evaluation-target-card surface-card">
     <header className="eval-target-header">
       <ScoreRing score={overall} />
@@ -187,14 +207,14 @@ export function EvaluationTarget({ target, eyebrow, meta, showFixes = true, dism
         <span className="eyebrow">{eyebrow}</span>
         <h2>{target.name}</h2>
         <p className="evaluation-target-meta">{meta}</p>
-        <p className="eval-overall-line">Overall {formatScore(overall)}/100 <Delta current={overall} before={before} />{target.previous?.generatedAt && <small> vs {new Date(target.previous.generatedAt).toLocaleDateString()}</small>}{failed > 0 && <small> · {failed} {failed === 1 ? "agent" : "agents"} unavailable</small>}<Trend history={target.history} current={overall} /></p>
+        <p className="eval-overall-line">Overall {formatScore(overall)}/100 <Delta current={overall} before={before} />{target.previous?.generatedAt && <small> vs {new Date(target.previous.generatedAt).toLocaleDateString()}</small>}{failed > 0 && <small> · {failed} {failed === 1 ? "agent" : "agents"} without a score</small>}<Trend history={target.history} current={overall} /></p>
         {target.ignoredFiles > 0 && <p className="eval-ignored-note">{target.ignoredFiles} generated or ignored files were skipped. Add paths to <code>.coval.yml</code> under <code>ignore:</code> to skip more.</p>}
       </div>
       {actions}
       {target.url?.startsWith("https://github.com/") && <a className="button" href={target.url} target="_blank" rel="noreferrer">Open repository <Icon name="arrowUpRight" size={14} /></a>}
     </header>
     <div className="evaluation-score-grid">
-      {(target.evaluations || []).map((evaluation) => <AgentCard key={evaluation.id} target={target} evaluation={evaluation} before={target.previous?.scores?.[evaluation.id]} showFixes={showFixes} dismissed={dismissed} onDismiss={onDismiss} onRestore={onRestore} helpRequests={helpRequests} onAskHelp={onAskHelp} />)}
+      {evaluations.map((evaluation) => <AgentCard key={evaluation.id} target={target} evaluation={evaluation} before={target.previous?.scores?.[evaluation.id]} showFixes={showFixes} dismissed={dismissed} onDismiss={onDismiss} onRestore={onRestore} helpRequests={helpRequests} onAskHelp={onAskHelp} />)}
     </div>
   </section>;
 }

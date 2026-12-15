@@ -1,0 +1,44 @@
+/* Team calendar: one row per member, one column per day. */
+.team-calendar { display: grid; gap: 14px; padding: 18px; }
+.calendar-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.calendar-head h3 { margin: 4px 0 0; font-size: 16px; }
+.calendar-nav, .calendar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.calendar-nav .button, .calendar-actions .button { min-height: 32px; padding: 0 11px; font-size: 12px; }
+.calendar-nav .flip { transform: rotate(180deg); }
+.calendar-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.calendar-grid { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; font-size: 11.5px; }
+.calendar-grid th, .calendar-grid td { padding: 7px 6px; border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); text-align: left; vertical-align: top; }
+.calendar-grid tr > :first-child { width: 150px; border-left: 0; }
+.calendar-grid tbody tr:last-child > * { border-bottom: 0; }
+.calendar-grid thead th { color: var(--muted); font-weight: 650; }
+.calendar-grid thead th.is-today { color: var(--team); box-shadow: inset 0 -2px 0 var(--team); }
+.calendar-grid tr > th:first-child { position: sticky; z-index: 1; left: 0; background: var(--surface); }
+.calendar-person { display: flex; align-items: center; gap: 7px; font-weight: 650; }
+.calendar-person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-together > * { background: var(--team-soft); }
+.calendar-grid .calendar-together > th:first-child { background: color-mix(in srgb, var(--team) 14%, var(--surface)); color: var(--team); }
+.free-slot { display: block; width: 100%; margin-bottom: 3px; padding: 4px 5px; border: 1px dashed var(--team); border-radius: 7px; background: var(--surface); color: var(--team); font-size: 11px; font-weight: 700; text-align: left; cursor: pointer; }
+.free-slot:hover { border-style: solid; }
+.calendar-free { display: block; margin-bottom: 3px; padding: 2px 5px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 14%, transparent); font-size: 10.5px; }
+.calendar-event { display: block; margin-bottom: 3px; padding: 3px 6px; overflow: hidden; border-left: 3px solid var(--team); border-radius: 6px; background: var(--team-soft); text-overflow: ellipsis; white-space: nowrap; }
+.calendar-event.is-busy { border-left-color: var(--subtle); background: var(--surface-3); color: var(--muted); }
+.calendar-event.is-declined { opacity: .55; text-decoration: line-through; }
+.calendar-event.is-invited { border-left-style: dashed; }
+.calendar-event button { margin-left: 3px; padding: 0 3px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.calendar-none { color: var(--subtle); }
+.calendar-meetings { display: grid; gap: 8px; }
+.calendar-meeting { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.calendar-meeting > div:nth-child(2) { display: grid; min-width: 180px; flex: 1; gap: 2px; }
+.calendar-meeting strong { font-size: 13px; }
+.calendar-meeting small { color: var(--muted); font-size: 11.5px; }
+.calendar-meeting .meeting-actions { margin-top: 0; }
+.availability-row { display: grid; grid-template-columns: minmax(0, 1fr) 104px 104px; align-items: center; gap: 8px; }
+.availability-row label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.availability-row input:disabled { opacity: .4; }
+@media (max-width: 720px) {
+  .team-calendar { padding: 12px; }
+  .calendar-grid { min-width: 640px; }
+  .calendar-grid tr > :first-child { width: 54px; }
+  .calendar-person > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .calendar-together > th:first-child { font-size: 10px; }
+}

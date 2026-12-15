@@ -87,8 +87,8 @@
 /* Page headers: an accent marker on the eyebrow, and content that arrives in order. */
 .page-heading .eyebrow, .overview-greeting-text .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--accent-strong); }
 .page-heading .eyebrow::before, .overview-greeting-text .eyebrow::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--team)); }
-.route-view > :nth-child(2) { animation: rise-in var(--motion-slow) var(--ease-out) 40ms both; }
-.route-view > :nth-child(3) { animation: rise-in var(--motion-slow) var(--ease-out) 80ms both; }
+.route-view > :nth-child(2) { animation: rise-in var(--motion-slow) var(--ease-out) 40ms backwards; }
+.route-view > :nth-child(3) { animation: rise-in var(--motion-slow) var(--ease-out) 80ms backwards; }
 
 /* Empty states read as an invitation, not a missing page. */
 .empty-state { border: 1px solid var(--border); border-radius: var(--radius); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--surface) 70%); box-shadow: var(--shadow), var(--edge); }
@@ -134,3 +134,41 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
+
+/* Shared by chat, the team calendar, and notifications */
+.chat-note { margin: 0; padding: 4px 10px 10px; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+.chat-note .text-button { display: inline; min-height: 0; padding: 0; font-size: inherit; }
+.meeting-card { display: flex; width: min(320px, 100%); gap: 11px; padding: 13px; border: 1px solid var(--team-border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.meeting-card > div { display: grid; min-width: 0; flex: 1; gap: 3px; }
+.meeting-card strong { font-size: 13px; }
+.meeting-card small { color: var(--muted); font-size: 11.5px; }
+.meeting-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: var(--team-soft); color: var(--team); }
+.meeting-actions { display: flex; gap: 6px; margin-top: 7px; }
+.meeting-actions button { display: inline-flex; min-height: 29px; align-items: center; gap: 5px; padding: 0 11px; border: 1px solid var(--border); border-radius: 20px; background: transparent; font-size: 11.5px; font-weight: 650; cursor: pointer; }
+.meeting-actions button.is-chosen { border-color: transparent; background: var(--team); color: #fff; }
+.meeting-actions button.is-chosen.is-no { background: #dc2626; }
+/* Forms inside dialogs */
+.form-stack { display: grid; gap: 12px; }
+.form-stack h2 { margin: 0; font-size: 18px; }
+.form-stack > label, .form-row > label { display: grid; gap: 5px; color: var(--muted); font-size: 11.5px; font-weight: 650; }
+.form-stack input:not([type="checkbox"]):not([type="radio"]), .form-stack select { width: 100%; min-width: 0; min-height: 38px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.form-actions .is-danger { margin-right: auto; }
+.form-error { margin: 0; color: #dc2626; font-size: 12px; }
+.pick-list { display: grid; max-height: 210px; gap: 2px; margin: 0; padding: 0; overflow-y: auto; border: 0; }
+.pick-list legend, .swatches legend { margin-bottom: 5px; color: var(--muted); font-size: 11.5px; font-weight: 650; }
+.pick-list label { display: flex; align-items: center; gap: 9px; padding: 6px; border-radius: 8px; font-size: 12.5px; cursor: pointer; }
+.pick-list label:hover { background: var(--surface-2); }
+.pick-list small { margin-left: auto; color: var(--subtle); font-size: 11px; }
+.pick-list p { margin: 0; color: var(--muted); font-size: 12px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; border: 0; }
+.swatches label { position: relative; cursor: pointer; }
+.swatches input { position: absolute; opacity: 0; }
+.swatches .folder-dot { width: 24px; height: 24px; }
+.swatches input:checked + .folder-dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--folder); }
+.swatches input:focus-visible + .folder-dot { outline: 2px solid var(--text); outline-offset: 5px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.notification-entry { display: grid; }
+.notification-actions { margin-top: 0; padding: 0 15px 11px 57px; border-bottom: 1px solid var(--border); }
+.form-stack .chat-note { padding: 0; }

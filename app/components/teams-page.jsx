@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Icon from "./dashboard-icon";
+import TeamCalendar from "./team-calendar";
 import { Avatar, PageHeading } from "./ui";
 import { AGENTS, formatScore, gradeFor } from "./evaluation-report";
 import { apiRequest } from "../lib/client-api";
@@ -146,6 +147,8 @@ export default function TeamsPage({ navigate, notify }) {
               <div><strong>{averages[0] ? agentLabel(averages[0].id) : "—"}</strong><small>Weakest team area</small></div>
             </div>
           </section>
+
+          <TeamCalendar key={team.id} teamId={team.id} teamName={team.name} sample={Boolean(sample)} notify={notify} />
 
           <section className="team-agents surface-card" aria-label="Agent averages">
             <div className="team-section-head"><div><span className="eyebrow">{isAdmin ? "TEAM CODE HEALTH" : "YOU VS THE TEAM"}</span><h3>{isAdmin ? "Average score per agent" : "Your score per agent, with the team average marked"}</h3></div>{!isAdmin && <span className="team-legend"><i /> Team average</span>}</div>

@@ -8,11 +8,11 @@ const pad = (value) => String(value).padStart(2, "0");
 const localDate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 // Schedule a team meeting. Everyone picked is notified, and a card appears in the team chat.
-export default function MeetingDialog({ teamId, teamName, members, defaultDate, onClose, onScheduled }) {
+export default function MeetingDialog({ teamId, teamName, members, defaultDate, defaultTime, onClose, onScheduled }) {
   const tomorrow = new Date(Date.now() + 86400000);
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(defaultDate || localDate(tomorrow));
-  const [time, setTime] = useState("18:00");
+  const [time, setTime] = useState(defaultTime || "18:00");
   const [minutes, setMinutes] = useState(30);
   const others = members.filter((member) => !member.isYou);
   const [invited, setInvited] = useState(() => new Set(others.map((member) => member.userId)));

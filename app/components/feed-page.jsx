@@ -4,6 +4,7 @@ import { Avatar, PageHeading } from "./ui";
 import { formatScore, gradeFor } from "./evaluation-report";
 import { apiRequest } from "../lib/client-api";
 import { isGuest, requestSignIn } from "../lib/guest";
+import Skeleton from "./skeleton";
 
 const KINDS = [
   { id: "showcase", label: "Score showcase", short: "Showcase", icon: "star", placeholder: "e.g. Took my API from 58 to 84 in two weeks" },
@@ -142,7 +143,7 @@ export default function FeedPage({ navigate, notify }) {
       {VIEWS.map((view) => <button key={view.id || "board"} type="button" role="tab" aria-selected={filter === view.id} className={filter === view.id ? "is-active" : ""} onClick={() => setFilter(view.id)}>{view.label}</button>)}
     </div>
 
-    {!data && <div className="empty-state"><Icon name="activity" size={22} /><strong>Loading the feed…</strong></div>}
+    {!data && <Skeleton label="Loading the feed" />}
     {data && filter === "showcase" && !posts.length && <div className="empty-state surface-card"><Icon name="message" size={22} /><strong>No showcases yet</strong><p>Share a repository from Code Evaluation, then post its verified score.</p></div>}
 
     {data && !filter && <div className="feed-board">

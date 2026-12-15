@@ -7,6 +7,7 @@ import { apiRequest } from "../lib/client-api";
 import { clock, dayLabel, initialsOf, timeRange } from "../lib/dates";
 import { addDays, commonFreeTime, dateKey, freeWindows, minutesLabel, sampleWeek, startOfWeek } from "../lib/schedule";
 import "../calendar.css";
+import Skeleton from "./skeleton";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const send = (method, body) => apiRequest("/api/calendar", { method, body: JSON.stringify(body) });
@@ -163,7 +164,7 @@ export default function TeamCalendar({ teamId, teamName, sample = false, notify 
     </div>
 
     {error && <p className="form-error" role="alert">{error}</p>}
-    {!data && !error && <p className="team-muted">Loading the calendar…</p>}
+    {!data && !error && <Skeleton label="Loading the calendar" rows={2} />}
 
     {data && <div className="calendar-scroll">
       <table className="calendar-grid">

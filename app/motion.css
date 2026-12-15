@@ -62,6 +62,8 @@ input, textarea, select { transition: border-color var(--motion-fast) ease, box-
 .skeleton-line { width: min(520px, 90%); height: 13px; }
 .page-skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 12px; }
 .skeleton-card { height: 150px; border-radius: 12px; }
+.skeleton-block { display: grid; gap: 12px; padding: 4px 0; animation: fade-in var(--motion) ease .12s both; }
+.skeleton-block .skeleton-row { height: 44px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }

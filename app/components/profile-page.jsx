@@ -6,6 +6,7 @@ import { apiRequest } from "../lib/client-api";
 import ProfileEditorDialog from "./profile-editor-dialog";
 import { fmt } from "../data/dashboard-data";
 import { DEFAULT_PORTFOLIO, PORTFOLIO_ACCENTS, PORTFOLIO_STATUSES, normalizePortfolio } from "../lib/portfolio";
+import Skeleton from "./skeleton";
 
 const profileTabs = ["Overview", "Projects", "Activity"];
 
@@ -112,7 +113,7 @@ export default function ProfilePage({ personId, navigate, notify }) {
     finally { setConnectionBusy(false); }
   }
 
-  if (!person && !profileError) return <div className="empty-state profile-not-found"><Icon name="users" size={22} /><strong>Loading COVAL profile…</strong></div>;
+  if (!person && !profileError) return <Skeleton label="Loading the profile" />;
   if (!person) return <section className="empty-state profile-not-found"><Icon name="users" size={22} /><strong>Profile could not be loaded</strong><p>{profileError}</p><button type="button" className="button button-quiet" onClick={() => navigate("engineering")}>Browse people</button></section>;
 
   const contributionData = profile?.contributions || directoryPerson?.contributionDetails || (dashboard.primaryProfile?.login === person.login ? dashboard.contributions : null);

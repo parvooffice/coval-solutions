@@ -50,10 +50,10 @@ export default function OverviewPage({ navigate, notify, onConnectGitHub }) {
   </>;
 
   if (!dashboard.primaryProfile) {
-    const accountName = currentUser?.displayName || currentUser?.email?.split("@")[0] || "there";
+    const accountName = currentUser?.displayName || currentUser?.email?.split("@")[0] || "";
     return <>
       <header className="overview-greeting-section">
-        <div className="overview-greeting-text"><span className="eyebrow">COVAL COMMUNITY</span><h1 className="overview-heading">Welcome, {accountName.split(" ")[0]}</h1><p className="overview-subtext">Browse COVAL members, connect with people, and build your network tree. Connect GitHub to add your own repositories and contribution data.</p></div>
+        <div className="overview-greeting-text"><span className="eyebrow">COVAL COMMUNITY</span><h1 className="overview-heading">{accountName ? `Welcome, ${accountName.split(" ")[0]}` : "Welcome to COVAL"}</h1><p className="overview-subtext">Browse COVAL members, connect with people, and build your network tree. Connect GitHub to add your own repositories and contribution data.</p></div>
         <div className="overview-greeting-actions"><button type="button" className="button button-primary" onClick={onConnectGitHub}><Icon name="git" size={16} /> Connect GitHub</button><button type="button" className="button button-quiet" onClick={() => navigate("engineering")}><Icon name="users" size={17} /> Browse people</button></div>
       </header>
       <div className="empty-state"><Icon name="network" size={22} /><strong>Your COVAL people network is ready</strong><p>Connect with members in People, then choose who to include in your Network tree. GitHub metrics appear after you link GitHub.</p><button type="button" className="button button-quiet" onClick={() => navigate("network")}>Open network tree</button></div>

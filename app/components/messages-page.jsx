@@ -9,6 +9,7 @@ import { clock, dayLabel, initialsOf, shortWhen, timeRange } from "../lib/dates"
 import { emojiCategories } from "../data/emoji";
 import { callsEnabled } from "../lib/calls";
 import "../messages.css";
+import Skeleton from "./skeleton";
 
 const FOLDER_COLORS = ["violet", "blue", "green", "amber", "rose", "cyan", "slate"];
 const MEETING = /^coval:meeting:([0-9a-f-]{36})\n?/i;
@@ -394,7 +395,7 @@ export default function MessagesPage({ notify, targetLogin = "", navigate }) {
           })}
           <div className="list-heading">Direct{inbox.upgraded ? " & groups" : ""}</div>
           {otherThreads.map(row)}
-          {!otherThreads.length && <p className="chat-note">{loading ? "Loading your chats…" : query ? "No chats match." : "No direct messages yet."}</p>}
+          {!otherThreads.length && (loading ? <Skeleton label="Loading your chats" rows={4} compact /> : <p className="chat-note">{query ? "No chats match." : "No direct messages yet."}</p>)}
         </div>
       </aside>
 

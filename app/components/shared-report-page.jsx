@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Icon from "./dashboard-icon";
 import { EvaluationTarget, formatScore, gradeFor, overallScore } from "./evaluation-report";
+import Skeleton from "./skeleton";
 
 // Open help requests from the Feed for this repository, so the report links to people solving its issues.
 function HelpWanted({ repoUrl }) {
@@ -60,7 +61,7 @@ export default function SharedReportPage({ token }) {
     </header>
     <main className="shared-report-main">
       {error && <div className="empty-state surface-card"><Icon name="info" size={22} /><strong>{error}</strong><p>Ask the owner for a new link, or <a href="/report/sample">see a sample report</a>.</p></div>}
-      {!report && !error && <div className="empty-state"><Icon name="activity" size={22} /><strong>Loading report…</strong></div>}
+      {!report && !error && <Skeleton label="Loading the report" />}
       {report && <>
         <div className="shared-report-intro">
           <span className="eyebrow">{isSample ? "SAMPLE REPORT" : "SHARED REPORT"}</span>

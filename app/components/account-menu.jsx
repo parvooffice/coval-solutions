@@ -4,7 +4,7 @@ import { Avatar } from "./ui";
 import { requestSignIn } from "../lib/guest";
 
 // The top-right avatar: everything about "you" lives here, including Sign out.
-export default function AccountMenu({ name, email, avatar, initials, color, theme, signedIn, onThemeToggle, onProfile, onSettings }) {
+export default function AccountMenu({ name, email, avatar, initials, color, theme, signedIn, onThemeToggle, onProfile, onSettings, onDownloads }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const buttonRef = useRef(null);
@@ -55,7 +55,7 @@ export default function AccountMenu({ name, email, avatar, initials, color, them
       {onProfile && <button type="button" role="menuitem" onClick={run(onProfile)}><Icon name="users" size={16} /> My profile</button>}
       <button type="button" role="menuitem" onClick={run(onSettings)}><Icon name="settings" size={16} /> Settings</button>
       <button type="button" role="menuitem" onClick={onThemeToggle}><Icon name={theme === "dark" ? "sun" : "moon"} size={16} /> Theme <small>{theme === "dark" ? "Dark" : "Light"}</small></button>
-      <a role="menuitem" href="/download.html" onClick={() => setOpen(false)}><Icon name="arrowDown" size={16} /> Download apps</a>
+      <button type="button" role="menuitem" onClick={run(onDownloads)}><Icon name="arrowDown" size={16} /> Downloads and docs</button>
       <hr />
       {signedIn
         ? <button type="button" role="menuitem" className="account-menu-signout" onClick={signOut}><Icon name="arrowRight" size={16} /> Sign out</button>

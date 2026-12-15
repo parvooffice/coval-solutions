@@ -11,6 +11,7 @@ export const PAGE_LOADERS = {
   chat: () => import("../components/messages-page"),
   profile: () => import("../components/profile-page"),
   "code-evaluation": () => import("../components/code-evaluation-page"),
+  downloads: () => import("../components/downloads-page"),
 };
 
 // Start downloading a section before it's opened (hovering its link, or when idle).

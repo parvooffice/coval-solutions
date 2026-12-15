@@ -10,7 +10,7 @@ Your code stays on your computer. The extension runs six agents locally — Read
 
 ## Install
 
-Download `coval-code-review-<version>.vsix` from the [COVAL downloads page](https://coval-solutions-w92u.vercel.app/download.html) (or the latest GitHub release). In VS Code, open **Extensions** (Ctrl+Shift+X) → **⋯** → **Install from VSIX…** and choose the file, or run `code --install-extension coval-code-review-0.1.0.vsix`.
+Download `coval-code-review-<version>.vsix` from the [COVAL downloads page](https://coval-solutions-w92u.vercel.app/download) (or the latest GitHub release). In VS Code, open **Extensions** (Ctrl+Shift+X) → **⋯** → **Install from VSIX…** and choose the file, or run `code --install-extension coval-code-review-0.2.0.vsix`.
 
 ## Requirements
 
@@ -31,7 +31,7 @@ Settings: `coval.pythonPath`, `coval.agents` (run a subset), `coval.scanOnSave` 
 ```bash
 cd ide-extension
 npm test                 # core tests, including a real scan
-npm run package          # bundles the agents and builds coval-code-review-0.1.0.vsix
+npm run package          # bundles the agents and builds coval-code-review-0.2.0.vsix
 ```
 
 To try it without packaging, open `ide-extension/` in VS Code and press **F5**; in development the extension uses the agents from the repository root. Install a built package with **Extensions → … → Install from VSIX**.

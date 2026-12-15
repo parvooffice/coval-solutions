@@ -10,6 +10,7 @@ import "./polish.css";
 const DashboardPage = lazy(() => import("./dashboard/page.jsx"));
 const LoginPage = lazy(() => import("./components/login-page.jsx"));
 const SharedReportPage = lazy(() => import("./components/shared-report-page.jsx"));
+const DownloadsPage = lazy(() => import("./components/downloads-page.jsx"));
 
 function BootScreen() {
   return <div className="boot-screen" aria-busy="true" aria-label="Loading COVAL"><img src="/coval-logo-light.png" alt="" width="40" height="40" /></div>;
@@ -22,6 +23,7 @@ function Page() {
   if (handoff) return <DesktopHandoffPage handoff={handoff} />;
   const shared = window.location.pathname.match(/^\/report\/([A-Za-z0-9_-]{6,64})\/?$/);
   if (shared) return <SharedReportPage token={shared[1]} />;
+  if (/^\/download\/?$/.test(window.location.pathname)) return <DownloadsPage standalone />;
   if (window.location.pathname.startsWith("/dashboard")) return <DashboardPage />;
   return <LoginPage />;
 }

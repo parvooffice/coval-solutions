@@ -9,6 +9,7 @@ const PeoplePage = lazy(PAGE_LOADERS.engineering);
 const ProjectsPage = lazy(PAGE_LOADERS.projects);
 const NetworkPage = lazy(PAGE_LOADERS.network);
 const TeamsPage = lazy(PAGE_LOADERS.teams);
+const DownloadsPage = lazy(PAGE_LOADERS.downloads);
 const BillingPage = lazy(PAGE_LOADERS.billing);
 const FeedPage = lazy(PAGE_LOADERS.feed);
 const ActivityPage = lazy(PAGE_LOADERS.activity);
@@ -26,7 +27,7 @@ function PageSkeleton() {
 }
 import { DashboardDataProvider, useDashboardData } from "./dashboard-data-provider";
 
-const routes = ["overview", "code-evaluation", "engineering", "projects", "network", "teams", "feed", "billing", "activity", "chat", "profile"];
+const routes = ["overview", "code-evaluation", "engineering", "projects", "network", "teams", "feed", "billing", "activity", "chat", "profile", "downloads"];
 
 const LAST_ROUTE_KEY = "coval-last-route";
 
@@ -170,6 +171,8 @@ function DashboardContent() {
         return <ProjectsPage navigate={navigate} />;
       case "network":
         return <NetworkPage navigate={navigate} notify={notify} />;
+      case "downloads":
+        return <DownloadsPage notify={notify} />;
       case "teams":
         return <TeamsPage navigate={navigate} notify={notify} />;
       case "feed":

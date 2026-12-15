@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useState, useSyncExter
 import DashboardShell from "../components/dashboard-shell";
 import AuthGate from "./auth-gate";
 import OverviewPage from "../components/overview-page";
+import CallLayer from "../components/call-layer";
 
 import { PAGE_LOADERS, prefetchRoute } from "./page-loaders";
 
@@ -89,7 +90,7 @@ function getServerTheme() {
 }
 
 function DashboardContent() {
-  const { loading, error, refresh } = useDashboardData();
+  const { loading, error, refresh, currentUser, dashboard } = useDashboardData();
   const route = useSyncExternalStore(subscribeToHashChange, getRouteFromHash, getServerRoute);
   const profileId = useSyncExternalStore(subscribeToHashChange, getProfileIdFromHash, getServerProfileId);
   const chatLogin = useSyncExternalStore(subscribeToHashChange, getChatLoginFromHash, getServerChatLogin);
@@ -191,6 +192,7 @@ function DashboardContent() {
   }, [chatLogin, navigate, profileId, route]);
 
   return (
+    <>
     <DashboardShell
       route={route}
       theme={theme}
@@ -223,6 +225,8 @@ function DashboardContent() {
         <div className="route-view" key={route === "profile" ? `profile-${profileId}` : route}>{page}</div>
       </Suspense>
     </DashboardShell>
+    <CallLayer userId={currentUser?.id} name={dashboard.primaryProfile?.name || currentUser?.githubLogin || "A COVAL member"} />
+    </>
   );
 }
 

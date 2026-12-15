@@ -3,6 +3,7 @@ import Icon from "./dashboard-icon";
 import { useDashboardData } from "../dashboard/dashboard-data-provider";
 import { apiRequest } from "../lib/client-api";
 import { getDesktop } from "../lib/desktop";
+import { callsEnabled, setCallsEnabled } from "../lib/calls";
 
 const NOTIFICATION_OPTIONS = [
   { key: "messages", label: "Messages", detail: "Someone sends you a message." },
@@ -58,6 +59,15 @@ function NotificationSettings({ signedIn }) {
     {!available && <p className="settings-connect-message">Notification settings need a one-time database update. Every notification stays on until then.</p>}
     {message && <p className="settings-connect-message" role="alert">{message}</p>}
   </>;
+}
+
+function CallSettings({ signedIn }) {
+  const [on, setOn] = useState(callsEnabled);
+  if (!signedIn) return <p className="settings-connect-message">Sign in to use voice calls.</p>;
+  return <div className="settings-option">
+    <div><strong>Voice calls (beta)</strong><p>Call teammates and connections from a direct chat. Both of you need this on. Audio goes straight between your devices, and some college or mobile networks block it.</p></div>
+    <button type="button" role="switch" aria-checked={on} aria-label="Voice calls (beta)" className={`settings-switch${on ? " is-on" : ""}`} onClick={() => { setCallsEnabled(!on); setOn(!on); }}><i /></button>
+  </div>;
 }
 
 export default function SettingsDialog({ theme, onThemeChange, onNavigate, onClose }) {
@@ -160,6 +170,11 @@ export default function SettingsDialog({ theme, onThemeChange, onNavigate, onClo
         <section className="settings-group" aria-labelledby="settings-notifications">
           <h3 id="settings-notifications">NOTIFICATIONS</h3>
           <NotificationSettings signedIn={Boolean(currentUser?.id)} />
+        </section>
+
+        <section className="settings-group" aria-labelledby="settings-calls">
+          <h3 id="settings-calls">CALLS</h3>
+          <CallSettings signedIn={Boolean(currentUser?.id)} />
         </section>
 
         <section className="settings-group" aria-labelledby="settings-shortcuts">

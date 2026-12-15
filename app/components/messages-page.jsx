@@ -7,6 +7,7 @@ import { useDashboardData } from "../dashboard/dashboard-data-provider";
 import { apiRequest } from "../lib/client-api";
 import { clock, dayLabel, initialsOf, shortWhen, timeRange } from "../lib/dates";
 import { emojiCategories } from "../data/emoji";
+import { callsEnabled } from "../lib/calls";
 import "../messages.css";
 
 const FOLDER_COLORS = ["violet", "blue", "green", "amber", "rose", "cyan", "slate"];
@@ -29,6 +30,7 @@ function toThread(conversation, me) {
     kind: isPerson ? "person" : conversation.kind,
     name,
     login: isPerson ? other?.coval_profiles?.github_login || "" : "",
+    peerId: isPerson ? other?.user_id || "" : "",
     avatar: isPerson ? other?.coval_profiles?.avatar_url || "" : "",
     teamId: conversation.team_id || "",
     createdBy: conversation.created_by,
@@ -149,6 +151,7 @@ export default function MessagesPage({ notify, targetLogin = "", navigate }) {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [callsOn, setCallsOn] = useState(callsEnabled);
   const endRef = useRef(null);
   const inputRef = useRef(null);
   const emojiRef = useRef(null);
@@ -228,8 +231,15 @@ export default function MessagesPage({ notify, targetLogin = "", navigate }) {
     const channel = activeId ? client?.channel(`coval-messages-${activeId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "coval_messages", filter: `conversation_id=eq.${activeId}` }, refresh)
       .subscribe() : null;
-    return () => { window.clearInterval(timer); if (channel) client.removeChannel(channel); };
+    window.addEventListener("coval-messages-changed", refresh);
+    return () => { window.removeEventListener("coval-messages-changed", refresh); window.clearInterval(timer); if (channel) client.removeChannel(channel); };
   }, [activeId, loadInbox, loadChat]);
+
+  useEffect(() => {
+    const sync = () => setCallsOn(callsEnabled());
+    window.addEventListener("coval-calls-setting", sync);
+    return () => window.removeEventListener("coval-calls-setting", sync);
+  }, []);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [activeId, chat.messages.length]);
 
@@ -395,6 +405,7 @@ export default function MessagesPage({ notify, targetLogin = "", navigate }) {
             <ThreadAvatar thread={active} size="sm" />
             <div className="chat-header-copy"><h2>{active.name}</h2><span>{subtitle}</span></div>
             {active.kind === "team" && inbox.upgraded && <button type="button" className="button" aria-label="Schedule a meeting" onClick={() => openDialog({ type: "meeting" })}><Icon name="activity" size={15} /> <span className="hide-narrow">Schedule</span></button>}
+            {callsOn && inbox.upgraded && active.peerId && <button type="button" className="quiet-icon" aria-label={`Call ${active.name}`} title="Voice call (beta)" onClick={() => window.dispatchEvent(new CustomEvent("coval-call", { detail: { userId: active.peerId, name: active.name, conversationId: active.id } }))}><Icon name="phone" size={17} /></button>}
             <button type="button" className={`quiet-icon${showDetails ? " selected" : ""}`} aria-label="Conversation details" aria-pressed={showDetails} onClick={() => setShowDetails((value) => !value)}><Icon name="info" size={17} /></button>
           </header>
           <div className="message-history" role="log" aria-live="polite" aria-relevant="additions">

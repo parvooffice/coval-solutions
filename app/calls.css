@@ -1,0 +1,41 @@
+.call-card {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 140;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: center;
+  width: min(340px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+  animation: rise-in var(--motion, 220ms) ease backwards;
+}
+.call-avatar { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--surface-3); font-weight: 800; }
+.is-incoming .call-avatar, .is-outgoing .call-avatar { animation: call-ring 1.4s ease-out infinite; }
+.call-copy { display: grid; min-width: 0; }
+.call-copy strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.call-copy span { color: var(--muted); font-size: 13px; }
+.call-timer { color: inherit; font-variant-numeric: tabular-nums; }
+.call-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.call-card .call-accept { background: #15803d; border-color: #15803d; color: #fff; }
+.call-card .call-end { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.call-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 11.5px; }
+
+@keyframes call-ring {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, .55); }
+  100% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
+}
+
+@media (max-width: 720px) {
+  .call-card { right: 12px; bottom: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-card, .call-avatar { animation: none !important; }
+}

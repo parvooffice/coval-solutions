@@ -6,8 +6,8 @@ import "../downloads.css";
 // Update these when a new build is copied into public/downloads.
 export const RELEASES = {
   windows: "https://github.com/parvooffice/coval-releases/releases/latest/download/COVAL-Setup.exe",
-  vsixVersion: "0.2.0",
-  vsix: "/downloads/coval-code-review-win32-x64-0.2.0.vsix",
+  vsixVersion: "0.3.0",
+  vsix: "/downloads/coval-code-review-win32-x64-0.3.0.vsix",
   cliVersion: "0.2.0",
   cli: "/downloads/coval-cli-0.2.0.tgz",
 };
@@ -60,7 +60,7 @@ export default function DownloadsPage({ standalone = false, notify }) {
       </article>
       <article className="dl-card surface-card">
         <h2>VS Code extension</h2>
-        <p>Warnings on the exact line, a scores panel, and your overall score in the status bar. No Python needed on Windows.</p>
+        <p>A dashboard with your score ring and agent cards, warnings on the exact line, and scan on save. No Python needed on Windows.</p>
         <a className="button button-primary" href={RELEASES.vsix} download><Icon name="arrowDown" size={16} /> Download .vsix</a>
         <small>Version {RELEASES.vsixVersion}, Windows, 9 MB</small>
       </article>
@@ -101,6 +101,13 @@ export default function DownloadsPage({ standalone = false, notify }) {
         <li>In VS Code, open <strong>Extensions</strong> (Ctrl+Shift+X), click <strong>⋯</strong>, then <strong>Install from VSIX…</strong> and choose the file.</li>
         <li>Open your project folder, click the <strong>COVAL</strong> icon in the sidebar, then <strong>Score workspace</strong>.</li>
       </ol>
+      <h3>The dashboard</h3>
+      <ul>
+        <li>A ring with your overall score, and a card for each of the ten agents.</li>
+        <li>Findings grouped by agent. Click one to jump to its line.</li>
+        <li><strong>Re-scan</strong>, <strong>Scan on save</strong> and <strong>Open in COVAL</strong> are at the top.</li>
+        <li>Six agents run on your computer. For Documentation, Modularity, Security and Error handling, sign in on the web, open Code evaluation, click <strong>Share</strong> on a repository, then choose <strong>Connect web report</strong> in the panel and paste the link.</li>
+      </ul>
       <p>Or from a terminal:</p>
       <Code notify={notify}>{`code --install-extension coval-code-review-win32-x64-${RELEASES.vsixVersion}.vsix`}</Code>
       <h3>Commands</h3>
@@ -108,6 +115,7 @@ export default function DownloadsPage({ standalone = false, notify }) {
         <tr><th scope="row">COVAL: Score this workspace</th><td>Runs the agents and refreshes the findings.</td></tr>
         <tr><th scope="row">COVAL: Clear findings</th><td>Removes COVAL warnings and scores.</td></tr>
         <tr><th scope="row">COVAL: Open the full report in COVAL</th><td>Opens the web app.</td></tr>
+        <tr><th scope="row">COVAL: Connect your web report</th><td>Fills in the four web agents from a share link.</td></tr>
       </tbody></table></div>
       <h3>Settings</h3>
       <div className="dl-table"><table><tbody>
@@ -115,6 +123,7 @@ export default function DownloadsPage({ standalone = false, notify }) {
         <tr><th scope="row"><code>coval.agents</code></th><td>Run only some of the local agents. Empty runs all six.</td></tr>
         <tr><th scope="row"><code>coval.pythonPath</code></th><td>Python 3.10+ to use when the bundled engine is off or not included.</td></tr>
         <tr><th scope="row"><code>coval.useBundledEngine</code></th><td>Use the engine inside the extension (Windows). On by default.</td></tr>
+        <tr><th scope="row"><code>coval.reportLink</code></th><td>Your web report’s share link.</td></tr>
         <tr><th scope="row"><code>coval.webAppUrl</code></th><td>Where “Open the full report” goes.</td></tr>
       </tbody></table></div>
     </section>

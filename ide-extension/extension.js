@@ -1,82 +1,78 @@
 "use strict";
 
+const crypto = require("node:crypto");
 const path = require("node:path");
 const vscode = require("vscode");
 const { agentsRoot, findEngine, scanWorkspace } = require("./lib/agents");
+const { buildState, loadReport, reportSource } = require("./lib/dashboard");
 
 const SCAN_ON_SAVE_INTERVAL_MS = 60_000;
+const settings = () => vscode.workspace.getConfiguration("coval");
 
-class ScoresProvider {
-  constructor() {
-    this.scans = [];
-    this.changed = new vscode.EventEmitter();
-    this.onDidChangeTreeData = this.changed.event;
+// The COVAL sidebar: a score ring, ten agent cards, and findings that jump to the line.
+class Dashboard {
+  constructor(extensionUri) {
+    this.extensionUri = extensionUri;
+    this.view = null;
+    this.data = { scans: [], web: null, webError: "", scanning: false };
+    this.targets = new Map();
   }
 
-  update(scans) {
-    this.scans = scans;
-    this.changed.fire();
+  resolveWebviewView(view) {
+    this.view = view;
+    view.webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, "media")] };
+    view.webview.html = this.html(view.webview);
+    view.webview.onDidReceiveMessage((message) => this.onMessage(message));
+    view.onDidDispose(() => { this.view = null; });
   }
 
-  getTreeItem(item) {
-    return item;
+  html(webview) {
+    const asset = (name) => webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, "media", name));
+    const nonce = crypto.randomBytes(16).toString("base64");
+    return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="${asset("dashboard.css")}">
+</head>
+<body>
+  <main id="app"></main>
+  <script nonce="${nonce}" src="${asset("dashboard.js")}"></script>
+</body>
+</html>`;
   }
 
-  getChildren(parent) {
-    if (!parent) {
-      if (this.scans.length === 1) return this.agentItems(this.scans[0]);
-      return this.scans.map((scan) => {
-        const item = new vscode.TreeItem(path.basename(scan.workspace), vscode.TreeItemCollapsibleState.Expanded);
-        item.description = scan.overall == null ? "no score" : `overall ${scan.overall}`;
-        item.iconPath = new vscode.ThemeIcon("root-folder");
-        item.scan = scan;
-        return item;
-      });
-    }
-    if (parent.scan) return this.agentItems(parent.scan);
-    if (parent.agent) return this.agentDetails(parent.agent, parent.workspace);
-    return [];
+  update(changes) {
+    Object.assign(this.data, changes);
+    this.post();
   }
 
-  agentItems(scan) {
-    return [...scan.results].sort((a, b) => (a.score ?? -1) - (b.score ?? -1)).map((agent) => {
-      const item = new vscode.TreeItem(agent.label, vscode.TreeItemCollapsibleState.Collapsed);
-      item.description = agent.error ? "failed" : `${agent.score} · ${agent.grade}`;
-      item.tooltip = agent.error || agent.summary;
-      item.iconPath = new vscode.ThemeIcon(agent.error ? "error" : agent.score >= 70 ? "pass" : agent.score >= 55 ? "warning" : "error",
-        new vscode.ThemeColor(agent.error || agent.score < 55 ? "errorForeground" : agent.score < 70 ? "editorWarning.foreground" : "testing.iconPassed"));
-      item.agent = agent;
-      item.workspace = scan.workspace;
-      return item;
-    });
+  post() {
+    const { state, targets } = buildState({ ...this.data, scanOnSave: Boolean(settings().get("scanOnSave")) });
+    this.targets = targets;
+    this.view?.webview.postMessage({ type: "state", state });
   }
 
-  agentDetails(agent, workspace) {
-    if (agent.error) {
-      const item = new vscode.TreeItem(agent.error);
-      item.iconPath = new vscode.ThemeIcon("info");
-      return [item];
-    }
-    const findings = agent.findings.map((finding) => {
-      const item = new vscode.TreeItem(finding.title);
-      item.description = finding.location || "";
-      item.tooltip = new vscode.MarkdownString(`**${finding.title}**\n\n${finding.detail || ""}`);
-      item.iconPath = new vscode.ThemeIcon("lightbulb");
-      if (finding.position?.file) {
-        const uri = vscode.Uri.file(path.join(workspace, finding.position.file));
-        const line = Math.max(0, (finding.position.line || 1) - 1);
-        item.command = { command: "vscode.open", title: "Open", arguments: [uri, { selection: new vscode.Range(line, 0, line, 0) }] };
+  async onMessage(message) {
+    if (message?.type === "ready") this.post();
+    else if (message?.type === "scan") await vscode.commands.executeCommand("coval.scanWorkspace");
+    else if (message?.type === "openWeb") await vscode.commands.executeCommand("coval.openWebApp");
+    else if (message?.type === "connectReport") await vscode.commands.executeCommand("coval.connectReport");
+    else if (message?.type === "scanOnSave") {
+      await settings().update("scanOnSave", Boolean(message.value), vscode.ConfigurationTarget.Global);
+      this.post();
+    } else if (message?.type === "open") {
+      // The panel only sends an id; the file path comes from our own scan.
+      const target = this.targets.get(String(message.id));
+      if (!target) return;
+      try {
+        await vscode.window.showTextDocument(vscode.Uri.file(target.file), { selection: new vscode.Range(target.line, 0, target.line, 0) });
+      } catch {
+        vscode.window.showInformationMessage(`COVAL: ${path.basename(target.file)} isn't a file in this folder yet.`);
       }
-      return item;
-    });
-    const categories = agent.categories.map((category) => {
-      const item = new vscode.TreeItem(category.label);
-      item.description = String(category.score);
-      item.tooltip = category.detail;
-      item.iconPath = new vscode.ThemeIcon("graph");
-      return item;
-    });
-    return [...findings, ...categories];
+    }
   }
 }
 
@@ -85,7 +81,7 @@ function activate(context) {
   // The Windows build ships coval-engine.exe, so no Python install is needed.
   const engine = findEngine(context.extensionPath);
   const diagnostics = vscode.languages.createDiagnosticCollection("coval");
-  const provider = new ScoresProvider();
+  const dashboard = new Dashboard(context.extensionUri);
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   const output = vscode.window.createOutputChannel("COVAL");
   status.command = "coval.scanWorkspace";
@@ -114,14 +110,13 @@ function activate(context) {
       }
     }
     for (const [file, list] of byFile) diagnostics.set(vscode.Uri.file(file), list);
-    provider.update(scans);
     const overall = scans.length ? scans[0].overall : null;
     status.text = overall == null ? "$(beaker) COVAL" : `$(beaker) COVAL ${overall}`;
     status.tooltip = scans.map((scan) => `${path.basename(scan.workspace)}: ${scan.overall ?? "no score"} overall`).join("\n") + "\nClick to score again";
   }
 
   async function scan() {
-    const folders = vscode.workspace.workspaceFolders || [];
+    const folders = (vscode.workspace.workspaceFolders || []).filter((folder) => folder.uri.scheme === "file");
     if (!folders.length) {
       vscode.window.showInformationMessage("Open a folder to score it with COVAL.");
       return;
@@ -129,11 +124,12 @@ function activate(context) {
     if (running) return;
     running = true;
     lastScan = Date.now();
-    const config = vscode.workspace.getConfiguration("coval");
+    dashboard.update({ scanning: true });
+    const config = settings();
     try {
       const scans = await vscode.window.withProgress(
         { location: vscode.ProgressLocation.Window, title: "COVAL: scoring workspace" },
-        () => Promise.all(folders.filter((folder) => folder.uri.scheme === "file").map((folder) => scanWorkspace({
+        () => Promise.all(folders.map((folder) => scanWorkspace({
           engine: config.get("useBundledEngine") === false ? null : engine,
           python: config.get("pythonPath") || "python",
           root,
@@ -142,31 +138,70 @@ function activate(context) {
         }))),
       );
       publish(scans);
+      dashboard.update({ scans, scanning: false });
       const failures = scans.flatMap((item) => item.results.filter((agent) => agent.error));
       for (const failure of failures) output.appendLine(`[${new Date().toLocaleTimeString()}] ${failure.label}: ${failure.error}`);
-      if (failures.length) {
-        const choice = await vscode.window.showWarningMessage(`COVAL: ${failures.length} agent(s) could not run. ${failures[0].error}`, "Show details", "Settings");
-        if (choice === "Show details") output.show();
-        if (choice === "Settings") vscode.commands.executeCommand("workbench.action.openSettings", "coval.pythonPath");
+      // A folder with nothing for an agent to read is normal; only warn when something broke.
+      const broken = failures.filter((failure) => !/no (analyzable )?source files/i.test(failure.error));
+      if (broken.length) {
+        vscode.window.showWarningMessage(`COVAL: ${broken.length} agent(s) could not run. ${broken[0].error}`, "Show details", "Settings").then((choice) => {
+          if (choice === "Show details") output.show();
+          if (choice === "Settings") vscode.commands.executeCommand("workbench.action.openSettings", "coval.pythonPath");
+        });
       } else {
         const findings = scans.reduce((sum, item) => sum + item.results.reduce((count, agent) => count + agent.findings.length, 0), 0);
         vscode.window.setStatusBarMessage(`COVAL: overall ${scans[0].overall} · ${findings} findings`, 6000);
       }
     } finally {
       running = false;
+      if (dashboard.data.scanning) dashboard.update({ scanning: false });
     }
+  }
+
+  async function refreshReport() {
+    const source = reportSource(settings().get("reportLink"), settings().get("webAppUrl"));
+    if (!source) return dashboard.update({ web: null, webError: "" });
+    try {
+      dashboard.update({ web: await loadReport(source), webError: "" });
+    } catch (error) {
+      dashboard.update({ web: null, webError: `Couldn't load your web report. ${error.message}` });
+    }
+  }
+
+  async function connectReport() {
+    const current = settings().get("reportLink") || "";
+    if (!current) {
+      const choice = await vscode.window.showInformationMessage(
+        "Documentation, Modularity, Security and Error handling run on the COVAL web app. Sign in there, share a repository's report, then paste the link here.",
+        "Paste report link", "Sign in on the web");
+      if (choice === "Sign in on the web") return vscode.commands.executeCommand("coval.openWebApp");
+      if (choice !== "Paste report link") return;
+    }
+    const value = await vscode.window.showInputBox({
+      title: "Connect your COVAL web report",
+      prompt: "In COVAL, open Code evaluation and click Share on a repository. Leave empty to disconnect.",
+      placeHolder: "https://…/report/…",
+      value: current,
+      ignoreFocusOut: true,
+      validateInput: (text) => (!text.trim() || reportSource(text, settings().get("webAppUrl")) ? null : "Paste a COVAL share link (…/report/…)."),
+    });
+    if (value === undefined) return;
+    await settings().update("reportLink", value.trim(), vscode.ConfigurationTarget.Global);
+    await refreshReport();
   }
 
   context.subscriptions.push(
     diagnostics, status, output,
-    vscode.window.registerTreeDataProvider("coval.scores", provider),
+    vscode.window.registerWebviewViewProvider("coval.scores", dashboard, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand("coval.scanWorkspace", scan),
-    vscode.commands.registerCommand("coval.clearFindings", () => { diagnostics.clear(); provider.update([]); status.text = "$(beaker) COVAL"; }),
-    vscode.commands.registerCommand("coval.openWebApp", () => vscode.env.openExternal(vscode.Uri.parse(vscode.workspace.getConfiguration("coval").get("webAppUrl")))),
+    vscode.commands.registerCommand("coval.clearFindings", () => { diagnostics.clear(); dashboard.update({ scans: [] }); status.text = "$(beaker) COVAL"; }),
+    vscode.commands.registerCommand("coval.openWebApp", () => vscode.env.openExternal(vscode.Uri.parse(settings().get("webAppUrl")))),
+    vscode.commands.registerCommand("coval.connectReport", connectReport),
     vscode.workspace.onDidSaveTextDocument(() => {
-      if (vscode.workspace.getConfiguration("coval").get("scanOnSave") && Date.now() - lastScan > SCAN_ON_SAVE_INTERVAL_MS) scan();
+      if (settings().get("scanOnSave") && Date.now() - lastScan > SCAN_ON_SAVE_INTERVAL_MS) scan();
     }),
   );
+  refreshReport();
 }
 
 function deactivate() {}

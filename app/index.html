@@ -11,7 +11,7 @@
       // Apply the saved theme before the first paint, so dark mode never flashes white.
       try {
         const dashboard = location.pathname.startsWith("/dashboard") || location.pathname === "/download";
-        const dark = localStorage.getItem("coval-theme") === "dark";
+        const dark = localStorage.getItem("coval-theme") !== "light";
         if (dashboard && dark) document.documentElement.dataset.theme = "dark";
         // The sign-in page is always dark; the dashboard follows the saved theme.
         document.documentElement.dataset.boot = !dashboard || dark ? "dark" : "light";

@@ -82,11 +82,11 @@ function subscribeToThemeChange(callback) {
 }
 
 function getStoredTheme() {
-  return window.localStorage.getItem("coval-theme") === "dark" ? "dark" : "light";
+  return window.localStorage.getItem("coval-theme") === "light" ? "light" : "dark";
 }
 
 function getServerTheme() {
-  return "light";
+  return "dark";
 }
 
 function DashboardContent() {
